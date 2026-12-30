@@ -1,0 +1,37 @@
+name: build
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Siapkan proyek
+        run: |
+          mkdir proyek
+          if [ -f rakdapur-forge-1_20_1.zip ]; then
+            unzip -q rakdapur-forge-1_20_1.zip -d proyek
+          else
+            cp -r build.gradle settings.gradle gradle.properties src proyek/
+          fi
+          test -f proyek/build.gradle
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.8'
+
+      - name: Build mod
+        working-directory: proyek
+        run: gradle build --stacktrace --no-daemon
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rakdapur-jar
+          path: proyek/build/libs/*.jar
+          if-no-files-found: error
